@@ -15,6 +15,10 @@ const loginFields = [
 ]
 
 export default function AuthPage({ register = false }) {
+  const next = new URLSearchParams(window.location.search).get('next')
+  const booking = next === '/new'
+  const loginHref = booking ? '/login?next=/new' : '/login'
+  const registerHref = booking ? '/register?next=/new' : '/register'
   const [form, setForm] = useState({
     login: '',
     password: '',
@@ -77,7 +81,7 @@ export default function AuthPage({ register = false }) {
         setMessage(data.message)
       } else {
         sessionStorage.setItem('exam-token', data.token)
-        window.location.assign(data.user.role === 'admin' ? '/admin' : '/')
+        window.location.assign(booking ? '/new' : data.user.role === 'admin' ? '/admin' : '/account')
       }
     } catch (err) {
       setError(err.message)
@@ -85,6 +89,16 @@ export default function AuthPage({ register = false }) {
     } finally {
       setSaving(false)
     }
+  }
+
+  if (register && message) {
+    return (
+      <section className="card stack">
+        <h1>Регистрация завершена</h1>
+        <p className="form-message" role="status">{message}</p>
+        <button type="button" className="btn" onClick={() => window.location.assign(loginHref)}>Войти</button>
+      </section>
+    )
   }
 
   return (
@@ -121,11 +135,10 @@ export default function AuthPage({ register = false }) {
           </label>
         ))}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {message && <p className="form-message" role="status">{message} <a href="/login">Войти</a></p>}
         <button className="btn" disabled={saving}>
           {saving ? "Подождите..." : register ? "Создать пользователя" : "Войти"}
         </button>
-        <a href={register ? "/login" : "/register"}>
+        <a href={register ? loginHref : registerHref}>
           {register ? "Уже зарегистрированы? Вход" : "Ещё не зарегистрированы? Регистрация"}
         </a>
       </form>

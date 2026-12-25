@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { statusLabel } from "./statuses.js";
 import Review from "./Review.jsx";
-import Slider from "./Slider.jsx";
-
-const slides = [
-  { src: '/images/reserve-chair.webp', alt: 'Изображение 1' },
-  { src: '/images/reserve-light.webp', alt: 'Изображение 2' },
-  { src: '/images/reserve-orange.webp', alt: 'Изображение 3' }
-]
+import ItemCard from "./ItemCard.jsx";
 
 export default function Dashboard({ user }) {
   const [items, setItems] = useState([])
@@ -31,10 +25,9 @@ export default function Dashboard({ user }) {
     <>
       <h1>Личный кабинет</h1>
       <p>Пользователь: {user.login}</p>
-      <Slider slides={slides}/>
       <div className="row">
         <h2>Мои заявки</h2>
-        <a href="/">Обновить список</a>
+        <a href="/account">Обновить список</a>
       </div>
 
       {loading && <p>Загрузка...</p>}
@@ -44,7 +37,7 @@ export default function Dashboard({ user }) {
       )}
       <div className="grid cols-2">
         {items.map(item => (
-          <article key={item.id} className="card stack">
+          <ItemCard key={item.id} item={item}>
             <h3>{item.title}</h3>
             <p>Категория: {item.category}</p>
             <p>Тип пространства: {item.type_space}</p>
@@ -54,7 +47,7 @@ export default function Dashboard({ user }) {
             <p>Способ оплаты: {item.payment_method}</p>
             <p>Статус: {statusLabel(item.status)}</p>
             <Review item={item} />
-          </article>
+          </ItemCard>
         ))}
       </div>
     </>

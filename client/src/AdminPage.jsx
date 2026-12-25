@@ -9,6 +9,9 @@ export default function AdminPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState('')
+  const [category, setCategory] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [savingId, setSavingId] = useState(null)
 
   useEffect(() => {
@@ -23,7 +26,14 @@ export default function AdminPage() {
     }
   }, [])
 
-  const filtered = items.filter(item => !status || item.status === status)
+  const rangeError = dateFrom && dateTo && dateFrom > dateTo ? 'Дата «с» не должна быть позже даты «по»' : ''
+  const filtered = rangeError ? [] : items.filter(item => {
+    const date = item.start_date
+
+    return (
+      (!status || item.status === status) && (!category || item.category === category) && (!dateFrom || (date && date >= dateFrom)) && (!dateTo || (date && date <= dateTo))
+    )
+  })
 
   async function saveStatus(id, nextStatus) {
     if (savingId !== null) return
@@ -67,8 +77,59 @@ export default function AdminPage() {
             ))}
           </select>
         </label>
+        <label className="field">
+          <span>Фильтр по категории зала</span>
+          <select
+            value={category}
+            onChange={event => {
+              setCategory(event.target.value)
+            }}
+          >
+            <option value="">Все категории зала</option>
+            <option value="Стандарт">Стандарт</option>
+            <option value="Комфорт">Комфорт</option>
+            <option value="Премиум">Премиум</option>
+          </select>
+        </label>
+        <fieldset className="date-range">
+          <legend>Фильтр по дате</legend>
+          <div className="row">
+            <label className="field">
+              <span>С</span>
+              <input
+                type="date"
+                value={dateFrom}
+                max={dateTo || undefined}
+                onChange={event => setDateFrom(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>По</span>
+              <input
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                onChange={event => setDateTo(event.target.value)}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setStatus('')
+            setCategory('')
+            setDateFrom('')
+            setDateTo('')
+          }}
+        >
+          Сбросить фильтры
+        </button>
         <a href="/admin">Обновить список</a>
       </div>
+      
+      {rangeError && <p className="form-error" role="alert">{rangeError}</p>}
 
       {loading && <p>Загрузка...</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -97,20 +158,23 @@ export default function AdminPage() {
             <p>Дата начала съёмки: {item.start_date}</p>
             <p>Время начала съёмки: {item.start_time}</p>
             <p>Способ оплаты: {item.payment_method}</p>
-            <label className="field">
+            <div className="stack">
               <span>Статус (сохраняется сразу)</span>
-              <select
-                value={item.status}
-                disabled={savingId !== null}
-                onChange={event => saveStatus(item.id, event.target.value)}
-              >
-                {statuses.map(status => (
-                  <option key={status.value} value={status.value}>
-                    {status.label}
-                  </option>
+              <div className="status-options" role="group" aria-label={'Статус заявки № ' + item.id}>
+                {statuses.map(option => (
+                  <button
+                    type="button"
+                    className="status-option"
+                    key={option.value}
+                    aria-pressed={option.value === item.status}
+                    disabled={savingId !== null || option.value === item.status}
+                    onClick={() => saveStatus(item.id, option.value)}
+                  >
+                    {option.label}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+            </div>
           </ItemCard>
         ))}
       </div>

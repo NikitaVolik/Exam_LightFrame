@@ -59,6 +59,19 @@ small { font-size: var(--fs-small); }
 .site-logo span {
   color: var(--color-primary);
 }
+.date-range { min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; }
+.date-range .field { flex: 1 1 140px; min-width: 0; }
+.status-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.status-option {
+  font: inherit; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-bg); color: var(--color-text); cursor: pointer;
+}
+.status-option[aria-pressed="true"] {
+  background: var(--color-primary); color: white;
+  border-color: var(--color-primary); opacity: 1;
+}
+.status-option:not(:disabled):hover { background: #dddddd; }
 .slider {
   position: relative;
   width: 100%;

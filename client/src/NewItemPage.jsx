@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api } from "./api.js";
 
 export default function NewItemPage() {
@@ -14,6 +14,29 @@ export default function NewItemPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [hallTitles, setHallTitles] = useState([])
+  const [hallsLoading, setHallsLoading] = useState(true)
+  const [hallsError, setHallsError] = useState('')
+  const [hallsVersion, setHallsVersion] = useState(0)
+  const [hallsOpen, setHallsOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    api('/hall-options')
+      .then(data => {
+        if (active) setHallTitles(data)
+      })
+      .catch(err => {
+        if (active) {
+          setHallTitles([])
+          setHallsError(err.message)
+        }
+      })
+      .finally(() => {
+        if (active) setHallsLoading(false)
+      })
+    return () => { active = false }
+  }, [hallsVersion])
 
   function change(event) {
     const { name, value } = event.target
@@ -67,17 +90,78 @@ export default function NewItemPage() {
     <>
       <h1>Новая заявка</h1>
       <form className="card stack" onSubmit={submit} noValidate>
-        <label className="field">
-          <span>Зал</span>
-          <input
-            name="title"
-            value={form.title}
-            onChange={change}
-            required
-            maxLength={150}
-            disabled={saving}
-          />
-        </label>
+        <div className="field">
+          <label htmlFor="hall-title">Зал</label>
+          <div className="hall-control">
+            <input
+              id="hall-title"
+              name="title"
+              list="hall-suggestions"
+              autoComplete="off"
+              value={form.title}
+              onChange={event => {
+                change(event)
+                setHallsOpen(false)
+              }}
+              required
+              maxLength={150}
+              disabled={saving}
+            />
+            <button
+              type="button"
+              className="hall-arrow"
+              aria-label="Все залы"
+              aria-expanded={hallsOpen}
+              aria-controls="all-halls"
+              disabled={saving || hallsLoading}
+              onClick={() => {
+                if (hallsOpen) {
+                  setHallsOpen(false)
+                  return
+                }
+                setHallsOpen(true)
+                setHallsLoading(true)
+                setHallsError('')
+                setHallsVersion(current => current + 1)
+              }}
+            >
+              ▾
+            </button>
+            {hallsOpen && !hallsLoading && !hallsError && hallTitles.length > 0 && (
+              <select
+                id="all-halls"
+                className="hall-all-list"
+                aria-label="Все залы"
+                size={Math.max(2, Math.min(hallTitles.length + 1, 6))}
+                value={hallTitles.includes(form.title.trim()) ? form.title.trim() : ''}
+                disabled={saving}
+                onChange={event => {
+                  setForm(current => ({ ...current, title: event.target.value }))
+                  setMessage('')
+                  setHallsOpen(false)
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') setHallsOpen(false)
+                }}
+              >
+                <option value="" disabled hidden>Выберите автомобиль</option>
+                {hallTitles.map(title => (
+                  <option key={title} value={title}>{title}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <datalist id="hall-suggestions">
+            {hallTitles.map(title => (
+              <option key={title} value={title} />
+            ))}
+          </datalist>
+        </div>
+        {hallsLoading && <p role="status">Загрузка залов...</p>}
+        {hallsError && <p className="form-error" role="alert">{hallsError}</p>}
+        {!hallsLoading && !hallsError && hallTitles.length === 0 && (
+          <p role="status">Подсказок пока нет. Введите название зала вручную.</p>
+        )}
         <label className="field">
           <span>Категория</span>
           <select
